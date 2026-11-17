@@ -4,6 +4,16 @@ import * as Notifications from 'expo-notifications';
 import { addReminder, deleteTaskReminders, getTaskReminders } from './db.js';
 import { toMinutes } from './logic/time.js';
 
+// Show reminders even while the app is open (the same setting the sandbox test used).
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+  }),
+});
+
 // Ask for notification permission after creating Android's required channel.
 export async function requestNotificationPermission() {
   if (Platform.OS === 'android') {
