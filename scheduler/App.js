@@ -3,14 +3,14 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Picker } from '@react-native-picker/picker';
-import { orderTasks } from './logic/ordering.js';
+import { orderAcrossDays } from './logic/ordering.js';
 import { placeRescheduled } from './logic/rescheduling.js';
 import { toMinutes } from './logic/time.js';
 import {
   addTask,
   completeTask,
   getCompletions,
-  getPendingTasks,
+  getPendingTasksThrough,
   getProfile,
   openDatabase,
   rescheduleTask,
@@ -73,7 +73,7 @@ function getAppDay(bedtime, now = new Date()) {
 async function loadToday(database, profile) {
   const day = getAppDay(profile.bedtime);
   const [tasks, completions] = await Promise.all([
-    getPendingTasks(database, day),
+    getPendingTasksThrough(database, day),
     getCompletions(database),
   ]);
   return { day, tasks, completions };
@@ -108,7 +108,7 @@ function ProfileScreen({ editMode, firstName, bedtime, bedtimeDate, showBedtimeP
 }
 
 // Render the one current task or the empty-day message.
-function TodayScreen({ profile, currentTask, error, onComplete, onReschedule, onAdd, onEditProfile }) {
+function TodayScreen({ profile, day, currentTask, error, onComplete, onReschedule, onAdd, onEditProfile }) {
   return (
     <View style={styles.todayScreen}>
       <Text style={styles.greeting}>{`Hello ${profile.firstName}, let's get started with today's task`}</Text>
@@ -116,6 +116,7 @@ function TodayScreen({ profile, currentTask, error, onComplete, onReschedule, on
         <View style={styles.taskCard}>
           <Text style={styles.taskName}>{currentTask.name}</Text>
           <View style={styles.taskDetails}>
+            {currentTask.day < day && <Text style={styles.taskDetail}>{`From: ${currentTask.day}`}</Text>}
             <Text style={styles.taskDetail}>{`Ideal time: ${currentTask.idealTime ?? 'None'}`}</Text>
             <Text style={styles.taskDetail}>{currentTask.lengthMinutes === null ? 'Length: not set (2 hours assumed)' : `Length: ${currentTask.lengthMinutes} minutes`}</Text>
           </View>
@@ -299,7 +300,7 @@ export default function App() {
   // Mark the current task complete, record it, cancel its reminders, and reload.
   async function completeCurrent() {
     try {
-      const currentTask = orderTasks(tasks, completions)[0];
+      const currentTask = orderAcrossDays(tasks, completions)[0];
       const day = getAppDay(profile.bedtime);
       await completeTask(database, currentTask.id, currentTask.name, formatTime(new Date()), day);
       await cancelTaskReminders(database, currentTask.id);
@@ -312,9 +313,10 @@ export default function App() {
   // Place the current task, then change the database and schedule its new reminders.
   async function saveReschedule() {
     try {
-      const currentTask = orderTasks(tasks, completions)[0];
-      const fromDay = getAppDay(profile.bedtime);
-      const todayTasks = tasks.filter(task => task.id !== currentTask.id);
+      const currentTask = orderAcrossDays(tasks, completions)[0];
+      const appDay = getAppDay(profile.bedtime);
+      const fromDay = currentTask.day;
+      const todayTasks = tasks.filter(task => task.id !== currentTask.id && task.day === appDay);
       const placement = placeRescheduled({
         task: currentTask,
         note,
@@ -322,7 +324,7 @@ export default function App() {
         bedtime: profile.bedtime,
         now: formatTime(new Date()),
       });
-      const toDay = placement.day === 'today' ? fromDay : shiftDay(fromDay, 1);
+      const toDay = placement.day === 'today' ? appDay : shiftDay(appDay, 1);
       await cancelTaskReminders(database, currentTask.id);
       await rescheduleTask(database, currentTask.id, note, fromDay, toDay, placement.startTime);
       await schedulePendingReminders(
@@ -372,7 +374,7 @@ export default function App() {
   }
 
   // Choose the current task and display the active screen.
-  const currentTask = orderTasks(tasks, completions)[0];
+  const currentTask = orderAcrossDays(tasks, completions)[0];
   if (screen === 'loading') return <View style={styles.screen}><Text style={styles.text}>Loading...</Text>{error ? <Text style={styles.text}>{error}</Text> : null}</View>;
   if (screen === 'profile') {
     return <ProfileScreen
@@ -400,6 +402,7 @@ export default function App() {
   }
   return <TodayScreen
     profile={profile}
+    day={getAppDay(profile.bedtime)}
     currentTask={currentTask}
     error={error}
     onComplete={completeCurrent}

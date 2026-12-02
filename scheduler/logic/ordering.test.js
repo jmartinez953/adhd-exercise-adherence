@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { orderTasks } from './ordering.js';
+import { orderAcrossDays, orderTasks } from './ordering.js';
 
 // Return a task with only the fields needed by the ordering contract.
 const task = (id, name, idealTime, enteredAt) => ({
@@ -57,5 +57,22 @@ test('keeps untimed tasks without history after timed tasks in entry order', () 
     'timed',
     'untimed-first',
     'untimed-second',
+  ]);
+});
+
+// Issue #24: order the oldest pending day first, then use orderTasks within each day.
+test('orders pending tasks across days from oldest to newest', () => {
+  const tasks = [
+    { ...task('today-late', 'Today late', '14:00', 4), day: '2026-11-24' },
+    { ...task('old-timed', 'Old timed', '09:00', 3), day: '2026-11-22' },
+    { ...task('yesterday', 'Yesterday', '08:00', 2), day: '2026-11-23' },
+    { ...task('old-early', 'Old early', '08:00', 1), day: '2026-11-22' },
+  ];
+
+  assert.deepEqual(orderAcrossDays(tasks, []).map(item => item.id), [
+    'old-early',
+    'old-timed',
+    'yesterday',
+    'today-late',
   ]);
 });

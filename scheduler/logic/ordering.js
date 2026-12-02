@@ -33,3 +33,9 @@ export function orderTasks(tasks, history) {
     })
     .map(item => item.task);
 }
+
+// Order tasks by calendar day, then reuse the existing within-day ordering.
+export function orderAcrossDays(tasks, history) {
+  const days = [...new Set(tasks.map(task => task.day))].sort();
+  return days.flatMap(day => orderTasks(tasks.filter(task => task.day === day), history));
+}

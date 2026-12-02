@@ -72,6 +72,16 @@ export function getPendingTasks(database, day) {
   );
 }
 
+// Read pending tasks through one app day with names matching the logic module.
+export function getPendingTasksThrough(database, day) {
+  return database.getAllAsync(
+    `SELECT id, name, ideal_time AS idealTime, length_minutes AS lengthMinutes,
+            day, entered_at AS enteredAt, status
+       FROM tasks WHERE day <= ? AND status = ?`,
+    [day, 'pending']
+  );
+}
+
 // Read every completion for ordering untimed tasks by past behavior.
 export function getCompletions(database) {
   return database.getAllAsync(
