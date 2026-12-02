@@ -38,6 +38,12 @@ function timeFromPicker(date) {
   return validateTime(formatTime(date));
 }
 
+// Create a picker Date from a saved HH:MM bedtime.
+function dateFromTime(time) {
+  const [hours, minutes] = time.split(':').map(Number);
+  return new Date(2000, 0, 1, hours, minutes);
+}
+
 // Render a fixed light button whose label is always dark.
 function ActionButton({ title, onPress }) {
   return <Pressable accessibilityRole="button" style={styles.actionButton} onPress={onPress}><Text style={styles.actionText}>{title}</Text></Pressable>;
@@ -74,10 +80,10 @@ async function loadToday(database, profile) {
 }
 
 // Render the first-launch profile form and nothing from the task screen.
-function ProfileScreen({ firstName, bedtime, bedtimeDate, showBedtimePicker, error, setFirstName, onBedtimeChange, onShowBedtime, onHideBedtime, onSave }) {
+function ProfileScreen({ editMode, firstName, bedtime, bedtimeDate, showBedtimePicker, error, setFirstName, onBedtimeChange, onShowBedtime, onHideBedtime, onSave, onCancel }) {
   return (
     <View style={styles.screen}>
-      <Text style={styles.text}>Set up your profile</Text>
+      <Text style={styles.text}>{editMode ? 'Edit your profile' : 'Set up your profile'}</Text>
       <TextInput style={styles.input} placeholderTextColor="#666" placeholder="First name" value={firstName} onChangeText={setFirstName} />
       <ActionButton title={bedtime ? `Bedtime: ${bedtime}` : 'Choose bedtime'} onPress={onShowBedtime} />
       {showBedtimePicker && (
@@ -95,13 +101,14 @@ function ProfileScreen({ firstName, bedtime, bedtimeDate, showBedtimePicker, err
         </View>
       )}
       <ActionButton title="Save profile" onPress={onSave} />
+      {editMode && <ActionButton title="Cancel" onPress={onCancel} />}
       <Text style={styles.text}>{error}</Text>
     </View>
   );
 }
 
 // Render the one current task or the empty-day message.
-function TodayScreen({ profile, currentTask, error, onComplete, onReschedule, onAdd }) {
+function TodayScreen({ profile, currentTask, error, onComplete, onReschedule, onAdd, onEditProfile }) {
   return (
     <View style={styles.todayScreen}>
       <Text style={styles.greeting}>{`Hello ${profile.firstName}, let's get started with today's task`}</Text>
@@ -118,6 +125,7 @@ function TodayScreen({ profile, currentTask, error, onComplete, onReschedule, on
         {currentTask && <ActionButton title="Completed" onPress={onComplete} />}
         {currentTask && <ActionButton title="Reschedule" onPress={onReschedule} />}
         <ActionButton title="Add task" onPress={onAdd} />
+        <ActionButton title="Edit profile" onPress={onEditProfile} />
       </View>
       <Text style={styles.text}>{error}</Text>
     </View>
@@ -190,6 +198,7 @@ export default function App() {
   const [database, setDatabase] = useState(null);
   const [profile, setProfile] = useState(null);
   const [screen, setScreen] = useState('loading');
+  const [editProfileMode, setEditProfileMode] = useState(false);
   const [tasks, setTasks] = useState([]);
   const [completions, setCompletions] = useState([]);
   const [error, setError] = useState('');
@@ -247,6 +256,23 @@ export default function App() {
     setIdealTime(timeFromPicker(date));
   }
 
+  // Open the profile form with the saved values without changing the database.
+  function openEditProfile() {
+    setFirstName(profile.firstName);
+    setBedtime(profile.bedtime);
+    setBedtimeDate(dateFromTime(profile.bedtime));
+    setError('');
+    setEditProfileMode(true);
+    setScreen('profile');
+  }
+
+  // Leave profile edit mode without changing the saved profile or database.
+  function cancelEditProfile() {
+    setError('');
+    setEditProfileMode(false);
+    setScreen('today');
+  }
+
   // Validate and save the profile before requesting notification permission.
   async function saveUserProfile() {
     try {
@@ -255,12 +281,15 @@ export default function App() {
       if (savedBedtime === null) throw new Error('Bedtime is required');
       await saveProfile(database, savedFirstName, savedBedtime);
       const savedProfile = { firstName: savedFirstName, bedtime: savedBedtime };
-      const permissionGranted = await requestNotificationPermission();
-      if (!permissionGranted) setError('Notifications are disabled.');
+      if (!editProfileMode) {
+        const permissionGranted = await requestNotificationPermission();
+        if (!permissionGranted) setError('Notifications are disabled.');
+      }
       setProfile(savedProfile);
       const today = await loadToday(database, savedProfile);
       setTasks(today.tasks);
       setCompletions(today.completions);
+      setEditProfileMode(false);
       setScreen('today');
     } catch (caughtError) {
       setError(caughtError.message);
@@ -347,11 +376,12 @@ export default function App() {
   if (screen === 'loading') return <View style={styles.screen}><Text style={styles.text}>Loading...</Text>{error ? <Text style={styles.text}>{error}</Text> : null}</View>;
   if (screen === 'profile') {
     return <ProfileScreen
-      {...{ firstName, bedtime, bedtimeDate, showBedtimePicker, error, setFirstName }}
+      {...{ editMode: editProfileMode, firstName, bedtime, bedtimeDate, showBedtimePicker, error, setFirstName }}
       onBedtimeChange={handleBedtimeChange}
       onShowBedtime={() => { setBedtime(timeFromPicker(bedtimeDate)); setShowBedtimePicker(true); }}
       onHideBedtime={() => setShowBedtimePicker(false)}
       onSave={saveUserProfile}
+      onCancel={cancelEditProfile}
     />;
   }
   if (screen === 'reschedule') {
@@ -375,6 +405,7 @@ export default function App() {
     onComplete={completeCurrent}
     onReschedule={() => { setError(''); setNote(''); setScreen('reschedule'); }}
     onAdd={() => { setError(''); setScreen('add'); }}
+    onEditProfile={openEditProfile}
   />;
 }
 
