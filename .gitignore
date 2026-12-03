@@ -25,6 +25,7 @@ node_modules/
 .expo/
 
 # LaTeX build products. Keep paper.tex, references.bib, figures, Makefile.
+paper/*.pdf
 paper/*.aux
 paper/*.bbl
 paper/*.bcf
