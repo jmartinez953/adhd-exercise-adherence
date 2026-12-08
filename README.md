@@ -47,7 +47,8 @@ has not been studied. This project picks up that thread.
 A scheduler for adults with ADHD. Four capabilities:
 
 - **Daily tasks** with alerts and reminders.
-- **Weekly and monthly goals**, decomposed into daily actions.
+- **Weekly and monthly goals**, decomposed into daily actions. *Not built yet:
+  deferred (#17).*
 - **Completion logging** — whether a task was actually done, not just scheduled.
 - **Follow-up on a missed task**, re-prompting rather than letting it disappear.
 
@@ -122,12 +123,83 @@ manifest and CSV rather than reproducing an earlier count. The first run,
 
 ### The scheduler
 
-Built in Milestone 4. Instructions are added then.
+A phone app in `scheduler/`, built with Expo SDK 58 and run on an iPhone in
+Expo Go. All data stays on the phone, in SQLite. It shows today's tasks one
+at a time, reminds the user 10 minutes before and at each task, and records
+every task as completed or rescheduled with a reason. The decisions behind
+it are on the wiki's Design page.
+
+Needs: Node.js (developed with v24.22.1), a free Expo account, and the Expo
+Go app on the phone, with SDK 58 support (check Expo Go's settings).
+
+1. Run the tests (Node's built-in test runner; nothing extra to install):
+
+~~~
+cd scheduler
+node --test logic/ordering.test.js logic/rescheduling.test.js validation.test.js
+~~~
+
+   Expected: 12 tests, 12 pass.
+
+2. Install the packages, log in, and start the app:
+
+~~~
+npm install
+npx expo login --no-browser
+npx expo start --tunnel
+~~~
+
+   Type the password at the prompt, never as a flag. The login token is
+   saved in `~/.expo`, outside the repository. `--tunnel` is needed when the
+   phone cannot reach the computer directly (for example, from WSL).
+
+3. In Expo Go, choose "Enter URL manually" and type the `exp://` address the
+   terminal shows.
+
+`npm install` reports known vulnerabilities in development tools (28 on
+2026-11-17, all from two advisories, in picomatch and minimatch). They are
+not fixed, because `npm audit fix --force` changes the versions Expo pins
+for SDK 58.
+
+### The reminder measurement
+
+Issue #18 has the method and every trial: across five trials, 12 of 12
+reminders that were due arrived (or, under Do Not Disturb, were delivered)
+in the minute they were due, and 1 of 1 cancelled reminder did not arrive.
+To repeat a trial: add a task with a time at least 15 minutes ahead, fully
+close Expo Go, and record when each reminder arrives by the phone's clock.
+
+### The paper
+
+On Ubuntu or WSL, install TeX Live, biber and latexmk once (about 1 GB):
+
+~~~
+sudo apt install texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended texlive-bibtex-extra texlive-science biber latexmk make
+~~~
+
+Then build `paper/paper.pdf`:
+
+~~~
+make paper
+~~~
 
 ## State
 
-Week 8, October 2026. Literature pass complete: ten sources examined, nine
-read in full text, with access levels and unverified claims tracked in
+December 2026. The scheduler is built, tested and merged (#17, #24). The
+reminder measurement is complete (#18). The paper is drafted in `paper/`
+(#26). Known gaps are open issues #19 to #23; goals broken into daily
+actions (capability 2) are not built.
+
+**The screening was not done.** The pipeline collected 360 candidate
+records, but they were not screened: on 2026-10-22 the plan changed so the
+time could go to building the software. Sub-question 1 above is therefore
+not answered; the paper's background rests on the sources that were read,
+not on a systematic review.
+
+The history below is kept as it was written.
+
+October 2026. Literature pass complete: ten sources examined, nine read in
+full text, with access levels and unverified claims tracked in
 `notes/literature/evidence-table.md`.
 
 Direction changed this week. The project began as "find an exercise that
@@ -146,11 +218,22 @@ and merged, and the first run found 360 candidate records. Next: screening
 
 ## Layout
 
+    scheduler/      the phone app (Expo SDK 58)
+      logic/        ordering and rescheduling, with their tests
+      db.js         every SQL statement
+      reminders.js  every notification call
+      App.js        the screens
+    harvest.py      PubMed search: query to raw XML and a manifest
+    parse.py        raw XML to a CSV of candidate records
+    tests/          tests for harvest.py and parse.py
+    data/           manifests and candidate CSVs (raw XML is not committed)
     notes/          research notes, dated, committed as written
       literature/   evidence table, reading list, per-paper extractions
     sandbox/        one folder per technology investigated, each with a README
                     saying what it showed. Never imported by the pipeline.
-    paper/          the write-up in LaTeX, with its bibliography
+    paper/          the write-up in LaTeX, one file per chapter, and its
+                    bibliography; `make paper` builds it
+    Makefile        `make paper`
     AGENT-LOG.md    what the agent did, and what was checked before accepting
     AGENTS.md       standing instructions read by any coding agent
 

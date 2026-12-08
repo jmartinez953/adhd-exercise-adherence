@@ -1,0 +1,71 @@
+% Chapter 1: Introduction. Drafted by Claude (chat) from the project record
+% and notes/literature/evidence-table.md ([VERIFIED] lines only).
+
+Behavioral interventions for adults with ADHD, such as structured exercise
+programs, ask participants to do something regularly for weeks. The trials
+that test them rarely leave participants to manage this alone. Staff
+schedule the sessions, send reminders, offer make-up sessions when one is
+missed, and record attendance \cite{arvidsson2023start}. That support is
+aimed at the executive functions that ADHD affects: planning, starting a
+task, and keeping track of it.
+
+Where that support is missing or insufficient, participants are lost
+before the intervention begins. In a 12-week exercise pilot for adults
+with ADHD, 33\% of the intervention group dropped out before attending a
+single session, and none dropped out after starting
+\cite{svedell2023}. One participant described the problem directly:
+``Even though I felt motivated, it didn't work.'' The authors attributed
+the difficulty to planning and organization, and planned to add an
+occupational therapist to their full trial to teach those skills
+\cite{svedell2023}.
+
+That full trial, START, registered the occupational-therapy arm in its
+protocol \cite{arvidsson2023start}. In the trial as delivered, the
+training was offered to 11 of 43 intervention participants to improve
+adherence, and they were analysed together with everyone else in the
+exercise group; the authors describe the training as ``a confounding
+factor'' whose effect could not be isolated \cite{axelsson2025start}. The
+protocol's own statement of the gap remains true: ``it has not been
+studied whether such training can contribute to increased physical
+activity or to maintaining routines for this'' \cite{arvidsson2023start}.
+
+\section{Research question}
+
+This project asks whether software can deliver the executive-function
+support that human staff supply in behavioral interventions for adults
+with ADHD: scheduling, prompts to start a task, and tracking of what was
+done.
+
+The question is narrower than whether such support works. Answering that
+would require a study with people who have ADHD, and approval for research
+with human subjects, which was not feasible within this project. What can
+be built and measured without participants is the software itself: what
+it supplies, and whether it supplies it reliably.
+
+\section{Contributions}
+
+This work contributes:
+\begin{enumerate}
+  \item a scheduler for the phone, designed from the practices that trial
+  staff supply (Chapter~3). It shows one task at a time, prompts the user
+  before and at each task, and records every task as completed or
+  rescheduled with a reason, so that no task disappears without a record;
+  \item a measurement of whether its prompts reach the user when the
+  application is closed: across five trials, 12 of 12 reminders that were
+  due arrived in the minute they were due, and a cancelled reminder did not
+  arrive (Chapter~4);
+  \item a record of how the software was built with a coding agent, and of
+  what line-by-line review and testing on the phone found (Chapters~3
+  and~4).
+\end{enumerate}
+
+The scheduler makes no claim about attention or ADHD symptoms. Its outcome
+is whether tasks are scheduled, prompted and recorded.
+
+\section{Structure of this paper}
+
+Chapter~2 reviews what is known about exercise and attention in ADHD, and
+why adherence, not the choice of exercise, is the problem this project
+addresses. Chapter~3 describes the scheduler and how reminder reliability
+was measured. Chapter~4 reports the results, Chapter~5 discusses what they
+do and do not show, and Chapter~6 concludes.

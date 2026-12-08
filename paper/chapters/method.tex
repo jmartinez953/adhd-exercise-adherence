@@ -1,0 +1,335 @@
+% Chapter 3: Method. Drafted by Claude (chat) from the project record:
+% issues #10, #15-#18, #24, the Design wiki page, and the commits on main.
+
+This chapter describes what was built and how it works. The artifact is a
+scheduler for adults with ADHD that delivers three of the four
+capabilities identified in the design: daily tasks with reminders,
+completion logging, and follow-up on tasks that are not done. The fourth,
+goals broken into daily actions, was deferred (Section~\ref{sec:deferred}).
+The chapter ends with the procedure used to measure whether the
+scheduler's reminders arrive (Section~\ref{sec:measurement-method}).
+
+\section{From trial practice to software capabilities}
+\label{sec:capabilities}
+
+The behavioral trials reviewed in Chapter~2 rely on human staff to supply
+executive-function support: someone schedules the sessions, reminds the
+participant, offers a make-up session when one is missed, and records
+attendance. The design of this project starts from the question of which
+of those practices software can take over. Table~\ref{tab:mapping} lists
+the practices taken from the START protocol \cite{arvidsson2023start} and
+the capability of the scheduler intended to replace each one.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{p{0.3\textwidth}p{0.6\textwidth}}
+\toprule
+Capability & Trial practice it replaces \\
+\midrule
+Scheduling & Physiotherapist-led appointments, two 50-minute sessions per week \\
+Alerts and reminders & Automated email plus a reminder text message to the participant's smartphone \\
+Catch-up prompts & Make-up rules: a missed session could be taken another day that week, or at home with self-monitored reporting \\
+Completion logging & Attendance tracked against a 50\% minimum participation floor \\
+Goal decomposition & Occupational-therapist-led training in ``time management skills, planning and organization'', six 60-minute sessions \\
+\bottomrule
+\end{tabular}
+\caption{Practices from the START protocol and the scheduler capability
+intended to replace each one (Design page, project wiki).}
+\label{tab:mapping}
+\end{table}
+
+The design deliberately leaves out gamification, cognitive training
+exercises, social features, and any claim of symptom or attention
+improvement. The outcome the scheduler addresses is task completion, not
+attention.
+
+\section{Platform}
+\label{sec:platform}
+
+The scheduler is a phone application built with Expo (SDK~58), a framework
+for writing React Native applications in JavaScript. It was developed and
+demonstrated on the author's own iPhone (iOS~26.6) inside Expo Go, the Expo
+application that runs a project during development without a separate
+build. The choice was approved by the course instructor (issue~\#10).
+
+The scheduler exists to remind the user and keep them on track, so its
+reminders have to reach the user whether or not the application is open.
+A website and an installable web application were considered and rejected
+for that reason; neither was tested. Before any scheduler code was
+written, a one-button test application confirmed that a reminder
+scheduled through the \texttt{expo-notifications} library arrives with the
+application fully closed, because the operating system, not the
+application, delivers it (sandbox test, 2026-11-03).
+
+Two properties of Expo Go shape what could be tested. First, the library
+warns that \texttt{expo-notifications} is ``not fully supported'' in Expo
+Go. Second, because the scheduler runs inside Expo Go, tapping one of its
+notifications opened Expo Go rather than the scheduler (trial~1, issue~\#18;
+issue~\#22). A standalone development build would remove both
+limitations; it was not made within this project.
+
+\section{Data storage, hosting and authentication}
+\label{sec:storage}
+
+All data is stored on the phone in a SQLite database, through the
+\texttt{expo-sqlite} library (issue~\#16). There is no server, so there is
+no hosting and no user accounts. Table~\ref{tab:storage} summarizes the
+options compared.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{p{0.28\textwidth}p{0.62\textwidth}}
+\toprule
+Option & Decision and reason \\
+\midrule
+SQLite on the phone & Chosen. Goals break into daily tasks, tasks have reminders, and each reminder gets a completion record: linked tables, which SQLite handles with queries. \\
+A server with a database & Rejected. Adds hosting, logins and data in transit, which a demonstration on one phone does not need, and each adds privacy exposure for a clinical population. \\
+A hosted backend service & Rejected, for the same reasons; the data would also sit with a third party. \\
+AsyncStorage & Rejected. Key-value storage, while the data is relational. \\
+\texttt{expo-secure-store} & Rejected. Encrypted, but intended for small values, and its documentation warns against relying on it as the only copy of important data. \\
+\bottomrule
+\end{tabular}
+\caption{Storage options compared (issue \#16;
+\cite{exposqlite,expoasyncstorage,exposecurestore}).}
+\label{tab:storage}
+\end{table}
+
+The database is not encrypted by the application. Encryption with
+SQLite would require SQLCipher, which the Expo SDK~58 documentation states
+is not supported in Expo Go \cite{exposqlite}. The same documentation notes that without
+SQLCipher, the instruction that sets an encryption key has no effect and
+raises no error; any later use of encryption would therefore have to be
+tested rather than assumed.
+
+\section{How the scheduler behaves}
+\label{sec:behavior}
+
+\subsection{One task at a time}
+
+After a first launch in which the user enters a first name and a bedtime,
+the main screen greets the user by name and shows exactly one task: the
+current task for the day. The rest of the day's list is never shown. This
+is a design decision: a full list can discourage or overwhelm the user.
+
+\subsection{Resolving a task}
+
+The current task can be resolved in only two ways.
+\begin{itemize}
+  \item \textbf{Completed.} The task is marked done, and the time of
+  completion is recorded.
+  \item \textbf{Rescheduled.} The user must enter a reason or a note on
+  progress. An empty note is refused with the message ``A rescheduling
+  note is required'', and nothing changes.
+\end{itemize}
+There is no way to dismiss a task. The original design allowed an
+explicit dismissal; it was removed while building (issue~\#17), so that a
+task is either done or moved with a recorded reason.
+
+\subsection{The sleep window and the app day}
+
+The user's bedtime defines a protected sleep window of eight hours; wake
+time is bedtime plus eight hours. Any time of day earlier than wake time
+is treated as the late part of the current day, after midnight. For
+example, with a bedtime of 02:00 and therefore a wake time of 10:00, a
+time of 01:30 belongs to the evening that began the previous calendar
+day. The same rule decides the \emph{app day}: before wake time, the
+application still considers it to be the previous day.
+
+\subsection{The order of the day}
+
+The current task is the first task in the day's order, defined as follows.
+\begin{enumerate}
+  \item A task with an ideal time is placed at that time.
+  \item A task without an ideal time is placed at the median of the
+  times at which tasks with the same name were completed in the past.
+  \item A task with neither is placed after the timed tasks, in the order
+  in which it was entered.
+\end{enumerate}
+Ties are broken by the order of entry. Section~\ref{sec:rules} gives the
+exact definitions.
+
+\subsection{Where a rescheduled task goes}
+
+A rescheduled task is placed after the end of the last timed task of the
+day (that task's time plus its length), or at the current time if that is
+later. If the task would not end by bedtime at that start, it goes to the
+next day, at wake time. A task's length is optional, chosen from 15 to
+120 minutes; ``Not sure'' leaves it unset, and an unset length is treated
+as two hours.
+
+\subsection{Unfinished tasks from earlier days}
+
+A pending task from an earlier app day comes back as the current task,
+before any of today's tasks, oldest day first, and its card shows the day
+it came from (issue~\#24). Two alternatives were rejected: moving such
+tasks to the current day automatically, because no reason would be
+recorded and the record could no longer show that the task was missed,
+and a separate list of missed tasks, because a second list goes against
+showing one task at a time.
+
+\subsection{Reminders}
+
+Every task with an ideal time receives two local notifications: a
+heads-up ten minutes before (title ``10 minutes until your next task'')
+and one at the time (title ``Your next task is up''). The text is fixed:
+no task name, first name or note appears in any notification, so nothing
+personal is shown on the lock screen. A heads-up whose time has already
+passed when the task is saved is not scheduled. Completing or
+rescheduling a task cancels its pending reminders, and a rescheduled task
+receives new ones.
+
+\subsection{Profile}
+
+The profile holds only a first name and a bedtime. Both can be viewed and
+changed later through an ``Edit profile'' screen; reminders that are
+already scheduled are not recalculated when the bedtime changes.
+
+\subsection{Input}
+
+Times are entered with the phone's own time wheel and task lengths with a
+list wheel \cite{datetimepicker,rnpicker}, so an invalid value cannot be
+typed. Every value is still
+checked before it is saved: a time must be a valid \texttt{HH:MM} between
+00:00 and 23:59, a length a whole number from 1 to 1440 minutes, and a
+name between 1 and 50 characters after surrounding spaces are removed.
+
+\section{Precise rules}
+\label{sec:rules}
+
+The ordering and rescheduling behavior was written down as rules before
+any of its code existed, so that tests could be written against them.
+Table~\ref{tab:rules} lists them as approved.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lp{0.8\textwidth}}
+\toprule
+Rule & Definition \\
+\midrule
+A & Times are written \texttt{HH:MM} and compared as minutes since midnight. \\
+B$'$ & Any time earlier than wake time counts as after midnight, the late part of the current day. (It replaced rule B, which applied only to bedtime; the two differ only for bedtimes from 12:00 to 15:59.) \\
+C & Wake time is bedtime plus eight hours. \\
+D & A rescheduled task starts at the later of the current time and the end (time plus length) of the latest timed task of the day; a missing length is 120 minutes. \\
+E & A task fits if its start plus its length ends at or before bedtime; otherwise it goes to the next day, starting at wake time. \\
+F & The median of an even number of times is the average of the two middle times, rounded down to the minute. \\
+G & Ties in the order of the day are broken by order of entry. \\
+H & An empty or whitespace-only rescheduling note is refused. \\
+\bottomrule
+\end{tabular}
+\caption{Rules for ordering and rescheduling (issue \#17).}
+\label{tab:rules}
+\end{table}
+
+\section{Implementation}
+\label{sec:implementation}
+
+The scheduler is in the \texttt{scheduler/} folder of the project
+repository. Table~\ref{tab:files} lists its source files; the line counts
+are those recorded when the scheduler was merged into the main branch.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lrp{0.5\textwidth}}
+\toprule
+File & Lines & Purpose \\
+\midrule
+\texttt{logic/time.js} & 13 & Converts \texttt{HH:MM} to minutes and back \\
+\texttt{logic/ordering.js} & 41 & The order of the day, within one day and across days \\
+\texttt{logic/rescheduling.js} & 35 & Where a rescheduled task goes \\
+\texttt{validation.js} & 33 & Checks every value before it is saved \\
+\texttt{db.js} & 154 & Every SQL statement \\
+\texttt{reminders.js} & 88 & Every notification call \\
+\texttt{App.js} & 435 & The screens and what each button does \\
+\bottomrule
+\end{tabular}
+\caption{Source files of the scheduler, excluding tests.}
+\label{tab:files}
+\end{table}
+
+The ordering, rescheduling and validation code contains no user interface
+and no database access, so it can be tested on a computer without a
+phone. Three test files exercise it with Node.js's built-in test runner; they
+contain twelve tests in total.
+
+The database holds five tables: the profile, the tasks, the completions
+that the median is computed from, the reschedules with their notes, and
+the scheduled reminders. Four dependencies were added to the Expo
+template: \texttt{expo-sqlite}, \texttt{expo-notifications}, and two
+libraries for the time wheel and the list wheel. Each was installed at
+the version Expo lists as compatible with SDK~58.
+
+\section{Security and privacy}
+\label{sec:security}
+
+The users the scheduler is designed for are a clinical population, and
+the repository is public. The following measures follow from that.
+
+\begin{itemize}
+  \item \textbf{No server and minimal data.} Nothing leaves the phone. The
+  profile stores a first name and a bedtime and nothing else.
+  \item \textbf{SQL injection.} Every SQL statement that includes a value
+  passes it through a placeholder, which the database fills in safely.
+  The one statement run without placeholders creates the tables and
+  contains no user input; the SDK~58 documentation warns that this form
+  does not escape parameters.
+  \item \textbf{Input checks.} Every time, length and name is validated
+  before it is saved (Section~\ref{sec:behavior}).
+  \item \textbf{Lock screen.} Notifications carry fixed text only.
+  \item \textbf{Secrets.} The Expo account's login token is stored outside
+  the repository, readable only by the author's user account; no token,
+  key or password is in the repository.
+  \item \textbf{Dependencies.} \texttt{npm audit} reported 28 known
+  vulnerabilities (2 moderate, 26 high) when the last dependency was
+  added. All 28 trace to two advisories in file-pattern matching
+  libraries used by development tools. They were not fixed, because the
+  automatic fix would change the versions Expo pins for SDK~58.
+\end{itemize}
+
+\section{Development process}
+\label{sec:process}
+
+Each piece of work had its own GitHub issue and branch, and was merged
+only after review. The code was written by a coding agent (Codex) and
+reviewed line by line by the author before each commit; the design
+decisions, issues and prompts were drafted with Claude. Tests were written
+first and committed failing, then the code that makes them pass. Review
+found several tests that incorrect code would also have passed, for
+example a median test that could not tell rounding down from not rounding,
+and these tests were strengthened before the code was written. Every
+contribution of an agent is recorded, with the checks the author made, in
+the repository's \texttt{AGENT-LOG.md}.
+
+\section{Deferred: goals broken into daily actions}
+\label{sec:deferred}
+
+The design's second capability, weekly and monthly goals decomposed into
+daily tasks, was not built. It was set aside to fit the time available
+(issue~\#17), and building it later requires the instructor's approval.
+
+\section{Measuring reminder reliability}
+\label{sec:measurement-method}
+
+The question measured is whether the scheduler's reminders arrive, and on
+time, when the application is fully closed (issue~\#18). No other people
+took part: testing the scheduler with users would require approval for
+research with human subjects, which was not feasible in the time
+available.
+
+Each trial followed the same procedure on the author's iPhone in Expo Go:
+\begin{enumerate}
+  \item Add one or more tasks with an ideal time, and note when each was
+  saved.
+  \item Fully close Expo Go by removing it from the application switcher.
+  \item For each notification, record its arrival time from the phone's
+  clock, to the minute, and its title.
+\end{enumerate}
+
+Each timed task produces two reminders, so each has two due times: ten
+minutes before the task and at the task's time. A trial can also test
+cancellation: completing a task after its heads-up but before its time
+should prevent its second reminder from arriving.
+
+The measurement has known limits. It uses one phone and one person.
+Arrival times are precise only to the minute, because the phone's clock
+shows no seconds. The application runs in Expo Go rather than as a
+standalone build.
