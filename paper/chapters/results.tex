@@ -1,0 +1,204 @@
+% Chapter 4: Results. Drafted by Claude (chat) from the project record:
+% issue #18 (trials 1-3), the phone tests recorded on #17, and the commits.
+
+This chapter reports what was measured and observed, without
+interpretation; Chapter~5 discusses what the results mean. It covers the
+reminder trials (Section~\ref{sec:trials}), tests of the scheduler's
+behavior on the phone (Section~\ref{sec:phone-tests}), the automated
+tests (Section~\ref{sec:auto-tests}), and the defects that review and
+testing found (Section~\ref{sec:defects}).
+
+\section{Reminder trials}
+\label{sec:trials}
+
+Five trials were run on the author's iPhone in Expo Go, following the
+procedure in Section~\ref{sec:measurement-method}. In trials 1 to 3 the
+phone was unlocked and Focus was off; trial 4 kept the phone locked, and
+trial 5 ran with the Do Not Disturb Focus on. Low Power Mode was off in
+every trial. Each trial used the version of the scheduler at the time;
+the version is recorded with each trial in issue~\#18.
+
+\subsection{Trial 1: 16 November 2026}
+
+One task was scheduled for 20:43, so its heads-up was due at 20:33
+(Table~\ref{tab:trial1}). The task was saved at about 20:33, in the same
+minute the heads-up was due; the phone's clock shows no seconds, so it
+cannot be shown whether the task was saved just before 20:33.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{llll}
+\toprule
+Reminder & Due & Arrived & Title, as recalled \\
+\midrule
+Heads-up & 20:33 & 20:33 & ``10 minutes before your next task'' \\
+Start & 20:43 & 20:43 & ``Your next task is up'' \\
+\bottomrule
+\end{tabular}
+\caption{Trial 1. Arrival times from the phone's clock.}
+\label{tab:trial1}
+\end{table}
+
+The heads-up title the code sends is ``10 minutes until your next task'';
+the recalled wording differs by one word. Whether the task name appeared
+in either notification was not remembered. Tapping a notification opened
+Expo Go, not the scheduler.
+
+\subsection{Trial 2: 18 November 2026}
+
+Two tasks were scheduled (Table~\ref{tab:trial2}). Both were completed
+after their start reminders had arrived, so cancellation was not tested.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{llll}
+\toprule
+Task & Reminder & Due & Arrived \\
+\midrule
+Brush teeth (21:59) & Heads-up & 21:49 & 21:49 \\
+ & Start & 21:59 & 21:59 \\
+Bed (22:05, ``Not sure'') & Heads-up & 21:55 & 21:55 \\
+ & Start & 22:05 & 22:05 \\
+\bottomrule
+\end{tabular}
+\caption{Trial 2. Arrival times from the phone's clock.}
+\label{tab:trial2}
+\end{table}
+
+\subsection{Trial 3: 24 November 2026, including cancellation}
+
+Two tasks were scheduled (Table~\ref{tab:trial3}). Test~A was completed
+between its heads-up at 20:10 and its start at 20:20; completing a task
+cancels its pending reminders, so its start reminder was expected not to
+arrive. The exact time Test~A was completed was not recorded.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{llll}
+\toprule
+Task & Reminder & Due & Arrived \\
+\midrule
+Test A (20:20, ``Not sure'') & Heads-up & 20:10 & 20:10 \\
+ & Start & 20:20 & none (cancelled) \\
+Test B (20:25, 60 min) & Heads-up & 20:15 & 20:15 \\
+ & Start & 20:25 & 20:25 \\
+\bottomrule
+\end{tabular}
+\caption{Trial 3. Arrival times from the phone's clock.}
+\label{tab:trial3}
+\end{table}
+
+\subsection{Trial 4: 7 December 2026, phone locked}
+
+One task was scheduled for 19:45 and saved at 19:34 (Table~\ref{tab:trial4}).
+Expo Go was fully closed and the phone stayed locked until both reminders
+had arrived; arrival times were read from the lock screen.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{llll}
+\toprule
+Reminder & Due & Arrived & Title, as recalled \\
+\midrule
+Heads-up & 19:35 & 19:35 & a 10-minute reminder \\
+Start & 19:45 & 19:45 & ``task is due'' \\
+\bottomrule
+\end{tabular}
+\caption{Trial 4, phone locked.}
+\label{tab:trial4}
+\end{table}
+
+\subsection{Trial 5: 7 December 2026, Do Not Disturb on}
+
+One task was scheduled for 20:10 and saved before 20:00
+(Table~\ref{tab:trial5}). Expo Go was fully closed and the Do Not Disturb
+Focus was on. Both reminders were delivered silently: they appeared in
+Notification Center, under Do Not Disturb, with the times shown below.
+Their titles were not recorded.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lll}
+\toprule
+Reminder & Due & Delivered (Notification Center) \\
+\midrule
+Heads-up & 20:00 & 20:00, silently \\
+Start & 20:10 & 20:10, silently \\
+\bottomrule
+\end{tabular}
+\caption{Trial 5, Do Not Disturb on.}
+\label{tab:trial5}
+\end{table}
+
+\subsection{Totals}
+
+Across the five trials:
+\begin{itemize}
+  \item 12 of 12 reminders that were expected to arrive arrived, or under
+  Do Not Disturb were delivered, each in the minute it was due;
+  \item 1 of 1 reminder that was expected to be cancelled did not arrive.
+\end{itemize}
+
+\section{Behavior tests on the phone}
+\label{sec:phone-tests}
+
+The rules of Chapter~3 were also checked by hand on the phone, with the
+results recorded in issue~\#17 (Table~\ref{tab:phone-tests}).
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{p{0.2\textwidth}p{0.7\textwidth}}
+\toprule
+Date & Check and result \\
+\midrule
+2026-11-24 & A task with length ``Not sure'' shows ``Length: not set (2 hours assumed)''; a task with 60 minutes shows ``Length: 60 minutes''. \\
+2026-11-25 & Rescheduling with an empty note shows ``A rescheduling note is required'' and changes nothing; with a note, the task moves and the next task appears. A time wheel closed without scrolling saves the time it shows (12:00). \\
+2026-12-02 & Edit profile showed the saved first name and bedtime (21:00); Cancel changed nothing; a new bedtime (23:00) was saved and shown when reopened. \\
+2026-12-02 & With a bedtime of 23:00, a task (15:15, ``Not sure'') was rescheduled at about 15:07 while another task ran from 15:30 for 15 minutes. It moved to 15:45, the end of the other task, on the same day. \\
+2026-12-02 & A task added on 2 December appeared as the current task, with its day shown, after the phone's date was set to 3 December. \\
+\bottomrule
+\end{tabular}
+\caption{Behavior checked on the phone (issue \#17).}
+\label{tab:phone-tests}
+\end{table}
+
+\section{Automated tests}
+\label{sec:auto-tests}
+
+The ordering, rescheduling and validation code is covered by twelve tests:
+four for ordering, five for rescheduling and three for validation. All
+twelve pass on the final version. Each test file was first run without
+the code it tests and failed, and each was run again with the code and
+passed.
+
+\section{Defects found by review and testing}
+\label{sec:defects}
+
+Table~\ref{tab:defects} lists the defects that line-by-line review and
+testing on the phone found before the scheduler was merged, and those
+that remain open as issues.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{p{0.42\textwidth}p{0.22\textwidth}p{0.26\textwidth}}
+\toprule
+Defect & Found by & Status \\
+\midrule
+Tests that incorrect code would also pass (median, rescheduling, default length, wake-time wrap, input order, validation limits) & Review & Fixed before the code \\
+Text invisible in Dark Mode & Phone & Fixed \\
+Screen content hidden behind the status bar & Phone & Fixed \\
+Length wheel used an undocumented value for ``Not sure'' & Review & Fixed \\
+Startup error stored as an object, not text & Review & Fixed \\
+A wheel's starting time was not saved unless scrolled & Review & Fixed \\
+No way to see or change the bedtime & Phone & Fixed (Edit profile) \\
+Unfinished tasks from earlier days disappeared & Phone & Fixed (\#24) \\
+Two writes without a transaction & Review & Open (\#19) \\
+Cancelling deletes reminder records & Review & Open (\#20) \\
+Ordering ignores rule B$'$ & Review & Open (\#21) \\
+Tapping a reminder opens Expo Go & Phone & Open (\#22) \\
+Cancel leaves the bedtime wheel open & Phone & Open (\#23) \\
+\bottomrule
+\end{tabular}
+\caption{Defects found before merging, and their status.}
+\label{tab:defects}
+\end{table}

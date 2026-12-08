@@ -1,0 +1,98 @@
+% Chapter 5: Discussion. Drafted by Claude (chat) from the project record.
+
+\section{What the results show}
+\label{sec:disc-show}
+
+The research question asked whether software can deliver the
+executive-function support that human staff supply in behavioral
+interventions for adults with ADHD: scheduling, prompts to start, and
+tracking of what was done. The scheduler supplies each of these in a
+form that can be checked. It holds the day's tasks in an order, prompts
+the user ten minutes before and at the time of each task, and records
+every task as either completed or rescheduled with a reason.
+
+The reminder trials address the part of that support that most depends
+on the platform: whether a prompt reaches the user when the application
+is not open. Every reminder that was due arrived in the minute it was
+due, with the phone unlocked and with it locked, and a cancelled reminder
+did not arrive. With the Do Not Disturb Focus on, both reminders were
+delivered on time but silently, as the phone's settings direct: the
+scheduler cannot make a reminder interrupt a user who has chosen not to
+be interrupted. This is consistent with how the reminders are delivered:
+the scheduler hands each one to the phone's operating system, which
+delivers it whether or not the application is running.
+
+The rules for ordering and rescheduling behaved on the phone as they were
+specified (Table~\ref{tab:phone-tests}), and the automated tests check
+the same rules on a computer. The tests were written before the code and
+were each seen to fail without it, so they test the rules rather than
+whatever the code happened to do.
+
+\section{What the results do not show}
+\label{sec:disc-limits}
+
+The scheduler was not used by anyone with ADHD. Whether a reminder that
+arrives on time leads a person to start the task, and whether a reason
+required for rescheduling helps or discourages, are questions about
+users, and answering them would need a study with participants and
+approval for research with human subjects. The results show that the
+software delivers its prompts; they do not show that the prompts work.
+
+The reminder measurements have further limits:
+\begin{itemize}
+  \item one phone and one person, with a small number of reminders;
+  \item arrival times precise only to the minute;
+  \item reminders scheduled less than half an hour ahead, never days
+  ahead, and never after the phone was restarted, with Low Power Mode on,
+  or with Focus modes other than Do Not Disturb;
+  \item the application running inside Expo Go rather than as a
+  standalone build, so that tapping a reminder opened Expo Go
+  (issue~\#22).
+\end{itemize}
+
+\section{Design choices and their costs}
+\label{sec:disc-choices}
+
+Several design decisions trade one good against another.
+
+\textbf{One task at a time.} Showing only the current task is meant to
+keep the day from looking overwhelming. Its cost appears after missed
+days: unfinished tasks come back first (issue~\#24), so a user returning
+after several days faces those tasks one by one before today's.
+
+\textbf{No dismissal.} Every task ends as completed or rescheduled with a
+reason, so nothing disappears and the record explains every delay. The
+same rule could frustrate a user who simply wants a task gone.
+
+\textbf{Generic notifications.} Fixed text keeps anything personal off
+the lock screen, at the cost of a reminder that does not say which task
+is next until the application is opened.
+
+\textbf{Everything on the phone.} With no server, no data leaves the
+phone and there are no accounts to protect. The same choice means there
+is no backup: if the phone is lost, the data is lost. Within Expo Go the
+database is also not encrypted by the application
+(Section~\ref{sec:storage}).
+
+\section{The change of plan}
+\label{sec:disc-plan}
+
+The project began with a plan to screen the published trials
+systematically and code the support each one provided. A search of
+PubMed returned 360 candidate papers, which were collected and parsed by
+the project's own pipeline. They were not screened: on 22 October 2026
+the plan was changed so that the time could go to building the software.
+The background in Chapter~2 therefore rests on the sources that were
+opened and read, not on a systematic review, and it should not be read as
+a complete account of the field.
+
+\section{Working with a coding agent}
+\label{sec:disc-agent}
+
+All of the scheduler's code was written by a coding agent and reviewed
+line by line before it was committed. Review was not a formality: it
+found tests that incorrect code would also have passed, and defects in
+the code itself, before any of them reached the phone
+(Table~\ref{tab:defects}). Testing on the phone found defects that review
+had not, such as text that was invisible in Dark Mode and tasks from
+earlier days that disappeared. Both kinds of checking were needed.
