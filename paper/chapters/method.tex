@@ -17,8 +17,8 @@ executive-function support: someone schedules the sessions, reminds the
 participant, offers a make-up session when one is missed, and records
 attendance. The design of this project starts from the question of which
 of those practices software can take over. Table~\ref{tab:mapping} lists
-the practices taken from the START protocol and the capability of the
-scheduler intended to replace each one.
+the practices taken from the START protocol \cite{arvidsson2023start} and
+the capability of the scheduler intended to replace each one.
 
 \begin{table}[ht]
 \centering
@@ -89,13 +89,14 @@ AsyncStorage & Rejected. Key-value storage, while the data is relational. \\
 \texttt{expo-secure-store} & Rejected. Encrypted, but intended for small values, and its documentation warns against relying on it as the only copy of important data. \\
 \bottomrule
 \end{tabular}
-\caption{Storage options compared (issue \#16; Expo SDK 58 documentation).}
+\caption{Storage options compared (issue \#16;
+\cite{exposqlite,expoasyncstorage,exposecurestore}).}
 \label{tab:storage}
 \end{table}
 
 The database is not encrypted by the application. Encryption with
 SQLite would require SQLCipher, which the Expo SDK~58 documentation states
-is not supported in Expo Go. The same documentation notes that without
+is not supported in Expo Go \cite{exposqlite}. The same documentation notes that without
 SQLCipher, the instruction that sets an encryption key has no effect and
 raises no error; any later use of encryption would therefore have to be
 tested rather than assumed.
@@ -186,7 +187,8 @@ already scheduled are not recalculated when the bedtime changes.
 \subsection{Input}
 
 Times are entered with the phone's own time wheel and task lengths with a
-list wheel, so an invalid value cannot be typed. Every value is still
+list wheel \cite{datetimepicker,rnpicker}, so an invalid value cannot be
+typed. Every value is still
 checked before it is saved: a time must be a valid \texttt{HH:MM} between
 00:00 and 23:59, a length a whole number from 1 to 1440 minutes, and a
 name between 1 and 50 characters after surrounding spaces are removed.
@@ -246,9 +248,8 @@ File & Lines & Purpose \\
 
 The ordering, rescheduling and validation code contains no user interface
 and no database access, so it can be tested on a computer without a
-phone. Three test files exercise it with Node.js's built-in test runner,
-which the Node.js documentation marks as stable; they contain twelve tests
-in total.
+phone. Three test files exercise it with Node.js's built-in test runner; they
+contain twelve tests in total.
 
 The database holds five tables: the profile, the tasks, the completions
 that the median is computed from, the reschedules with their notes, and
