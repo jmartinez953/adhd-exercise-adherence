@@ -125,6 +125,34 @@ There is no way to dismiss a task. The original design allowed an
 explicit dismissal; it was removed while building (issue~\#17), so that a
 task is either done or moved with a recorded reason.
 
+Figure~\ref{fig:lifecycle} shows the life of a task from entry to
+completion.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  state/.style={draw, rounded corners=2pt, align=center, minimum height=10mm, text width=30mm},
+  dep/.style={-{Stealth[length=2mm]}},
+  node distance=8mm and 16mm]
+  \node[state] (added) {Added\\status \texttt{pending}};
+  \node[state, right=of added] (current) {Shown as the\\current task};
+  \node[state, right=of current, yshift=13mm] (done) {Completed\\status \texttt{completed}};
+  \node[state, right=of current, yshift=-13mm] (note) {Reschedule\\note entered};
+  \draw[dep] (added) -- node[above=1mm, font=\footnotesize, align=center] {first in\\order} (current);
+  \draw[dep] (current.east) -- node[above left, font=\footnotesize] {Completed} (done.west);
+  \draw[dep] (current.east) -- node[below left, font=\footnotesize] {Reschedule} (note.west);
+  \draw[dep] (note.south) -- ++(0,-6mm) -| node[pos=0.25, below, font=\footnotesize, align=center]
+    {note not empty: placed today or at tomorrow's wake time (rules D, E);\\
+     status stays \texttt{pending}, new reminders scheduled} (added.south);
+  \draw[dep] (note.east) -- ++(5mm,0) node[right, font=\footnotesize, align=left]
+    {empty note:\\refused,\\nothing changes};
+\end{tikzpicture}
+\caption{Life of a task. Both ways out of the current task cancel its
+pending reminders; there is no way to dismiss a task.}
+\label{fig:lifecycle}
+\end{figure}
+
 \subsection{The sleep window and the app day}
 
 The user's bedtime defines a protected sleep window of eight hours; wake
@@ -250,6 +278,46 @@ The ordering, rescheduling and validation code contains no user interface
 and no database access, so it can be tested on a computer without a
 phone. Three test files exercise it with Node.js's built-in test runner; they
 contain twelve tests in total.
+
+Figure~\ref{fig:architecture} shows how the files depend on one another:
+each arrow points from a file to a file or library it imports. The
+screens in \texttt{App.js} are the only code that calls all the others;
+the logic files import nothing but \texttt{logic/time.js}, and only
+\texttt{db.js} and \texttt{reminders.js} reach the phone's storage and
+notifications.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  file/.style={draw, rounded corners=2pt, align=center, minimum height=9mm, text width=25mm, font=\footnotesize},
+  lib/.style={draw, dashed, rounded corners=2pt, align=center, minimum height=9mm, text width=25mm, font=\footnotesize},
+  dep/.style={-{Stealth[length=2mm]}},
+  node distance=14mm and 3mm]
+  \node[file] (val) {\texttt{validation.js}};
+  \node[file, right=of val] (ord) {\texttt{logic/}\\\texttt{ordering.js}};
+  \node[file, right=of ord] (res) {\texttt{logic/}\\\texttt{rescheduling.js}};
+  \node[file, right=of res] (rem) {\texttt{reminders.js}};
+  \node[file, right=of rem] (db) {\texttt{db.js}};
+  \node[file, above=of res, text width=40mm] (app) {\texttt{App.js}\\screens and buttons};
+  \node[file, below=of res, xshift=-13.5mm] (time) {\texttt{logic/time.js}};
+  \node[lib, below=of rem] (notif) {\texttt{expo-}\\\texttt{notifications}\\(iOS\\notifications)};
+  \node[lib, below=of db] (sql) {\texttt{expo-sqlite}\\(database\\on the phone)};
+  \foreach \t in {val, ord, res, rem, db} \draw[dep] (app) -- (\t);
+  \draw[dep] (ord) -- (time);
+  \draw[dep] (res) -- (time);
+  \draw[dep] (rem) -- (time);
+  \draw[dep] (rem) -- (db);
+  \draw[dep] (rem) -- (notif);
+  \draw[dep] (db) -- (sql);
+  \draw[dep] (app.west) -| ([xshift=-4mm]val.west) |- (time.west);
+\end{tikzpicture}
+\caption{Import structure of the scheduler. Solid boxes are source files
+in \texttt{scheduler/}; dashed boxes are libraries. An arrow points from
+the importing file to the imported one. Libraries used only by the
+screens (React Native and the two wheel libraries) are omitted.}
+\label{fig:architecture}
+\end{figure}
 
 The database holds five tables: the profile, the tasks, the completions
 that the median is computed from, the reschedules with their notes, and

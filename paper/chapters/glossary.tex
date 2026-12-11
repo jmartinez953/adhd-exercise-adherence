@@ -1,0 +1,98 @@
+% Appendix A: Glossary. Drafted by Claude (chat) from the finished chapters;
+% every definition restates how the term is used in this paper.
+
+\label{app:glossary}
+
+This appendix defines terms as they are used in this paper. Terms are
+listed alphabetically.
+
+\begin{description}
+  \item[ADHD.] Attention-deficit/hyperactivity disorder. This project
+  concerns adults with ADHD; the scheduler makes no claim about symptoms
+  (Chapter~1).
+
+  \item[Adherence.] Whether participants start and keep attending an
+  intervention, as opposed to whether the intervention works for those
+  who attend. Chapter~2 argues that adherence is the constraint this
+  project addresses.
+
+  \item[App day.] The day the scheduler considers current. Before wake
+  time it is still the previous day, so a task entered at 01:30 with a
+  bedtime of 02:00 belongs to the evening that began the day before
+  (Section~\ref{sec:behavior}).
+
+  \item[Bedtime.] The time, entered in the profile, at which the user's
+  protected sleep window begins. A rescheduled task that would not end by
+  bedtime moves to the next day (rule~E, Table~\ref{tab:rules}).
+
+  \item[Current task.] The one task the main screen shows: the first task
+  in the order of the day, after any unfinished tasks from earlier days.
+
+  \item[Do Not Disturb.] An iPhone Focus mode that silences
+  notifications. In trial~5 both reminders were delivered on time but
+  silently with it on (Chapter~4).
+
+  \item[Executive-function support.] The practical help that trial staff
+  give participants in behavioral interventions: scheduling sessions,
+  sending reminders, offering make-up sessions and recording attendance.
+  The research question asks whether software can supply it.
+
+  \item[Expo.] A framework for writing React Native phone applications
+  in JavaScript. The scheduler uses Expo SDK~58.
+
+  \item[Expo Go.] The Expo application that runs a project on a phone
+  during development without a separate build. The scheduler was tested
+  inside it, which is why tapping a reminder opened Expo Go rather than
+  the scheduler.
+
+  \item[Heads-up reminder.] The notification sent ten minutes before a
+  task's time, titled ``10 minutes until your next task''. It is not
+  scheduled if its time has already passed when the task is saved.
+
+  \item[Ideal time.] The optional time of day at which the user wants a
+  task to happen. Only tasks with an ideal time receive reminders.
+
+  \item[Local notification.] A notification scheduled on the phone itself
+  and delivered by the operating system, with no server involved. This
+  is why reminders arrive with the application fully closed.
+
+  \item[Median time.] For a task without an ideal time, the middle of
+  the times at which tasks with the same name were completed before; with
+  an even number of times, the average of the two middle times, rounded
+  down to the minute (rule~F).
+
+  \item[Pending, completed.] The two values of a task's status in the
+  database. A rescheduled task stays pending with a new day and time; a
+  completed task is also recorded in the completions table.
+
+  \item[Rescheduling note.] The reason or progress note a user must enter
+  to reschedule a task. An empty or whitespace-only note is refused
+  (rule~H).
+
+  \item[Rule B$'$.] The rule that any time earlier than wake time counts
+  as after midnight, the late part of the current day. It replaced rule~B
+  (Table~\ref{tab:rules}).
+
+  \item[SQL placeholder.] A \texttt{?} in an SQL statement that is filled
+  in with a value by the database library, so that user input is never
+  pasted into the statement text. Every statement in \texttt{db.js} uses
+  placeholders (Section~\ref{sec:security}).
+
+  \item[SQLite.] A database stored as a single file. The scheduler keeps
+  all of its data in an SQLite database on the phone, through the
+  \texttt{expo-sqlite} library.
+
+  \item[START.] A trial of a 12-week supervised exercise program for
+  adults with ADHD (Chapter~2). Its protocol is the source of the
+  practices the scheduler was designed from (Table~\ref{tab:mapping}).
+
+  \item[Start reminder.] The notification sent at a task's time, titled
+  ``Your next task is up''.
+
+  \item[TikZ.] A LaTeX package for drawing diagrams in the source of a
+  document; Figures~\ref{fig:architecture} and~\ref{fig:lifecycle} are
+  drawn with it.
+
+  \item[Wake time.] Bedtime plus eight hours (rule~C). A task moved to
+  the next day starts at wake time.
+\end{description}
